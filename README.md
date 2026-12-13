@@ -1,24 +1,103 @@
-Project Big Challenge — Pengindeks & Pencari Kata Berita (ANSI C)Program modular berbasis bahasa ANSI C (C89/C90) untuk mengekstrak isi berita dari berkas teks, menghitung frekuensi kata unik per abjad (a–z), mengurutkannya, menyimpannya dalam format berkas biner, serta menyediakan menu pencarian dan penampilan kata teratas secara interaktif.Proyek ini disusun untuk memenuhi tugas Project Big Challenge Mata Kuliah SINF-1001 Pemrograman ANSI/C (Kelas A), Program Studi Informatika, FMIPA Universitas Syiah Kuala, Semester Ganjil 2026/2027.Anggota KelompokNamaNIMPembagian Modul UtamaDiah Aliefa260810701100011parser.c, sorter.c, kata.h, main.cHasanul Fikri260810701100013data.c, binari.c, menu.c, kata.h, main.cVideo PresentasiVideo demo dan penjelasan arsitektur program dapat dilihat melalui tautan berikut:https://youtu.be/YWAGRlaN_dkFitur UtamaEkstraksi Tag <body>: Membaca berkas teks berita secara baris demi baris dan hanya memproses teks di dalam tag <body>...</body> (termasuk isi yang terbagi ke beberapa baris), sementara tag <url> dan <title> diabaikan.Normalisasi Teks: Mengubah seluruh huruf menjadi huruf kecil, menghapus tanda apostrof (' dan ’) agar kata seperti Jum'at tetap utuh menjadi jumat, mengganti karakter non-huruf menjadi spasi, serta menyaring kata dengan panjang minimal 4 huruf.Alokasi Memori Dinamis (26 Rak Abjad): Kata dikelompokkan ke dalam 26 rak abjad (a–z) dengan kapasitas dinamis yang meluas otomatis menggunakan realloc dan dibebaskan kembali melalui free sebelum program berakhir.Pengurutan Multi-Kriteria: Setiap rak abjad diurutkan menggunakan algoritma Insertion Sort berdasarkan frekuensi tertinggi ke terendah, lalu secara alfabetis (A–Z) apabila frekuensinya sama.Penyimpanan Biner Tanpa Padding: Menyimpan dan membaca kembali hasil pengindeksan dalam format berkas biner ([total_kata_unik] diikuti 26 blok [abjad][jumlah_kata] dan entri [panjang_kata][kata][frekuensi]).Menu Interaktif & Auto-Save: Mendukung penyimpanan biner, tampilan top-$n$ kata per abjad ($1 \le n \le 20$), pencarian kata (case-insensitive) beserta frekuensi dan peringkatnya, serta penyimpanan biner otomatis jika Menu 2 atau 3 dijalankan sebelum Menu 1.Struktur BerkasBig_Challange2026/
-├── kata.h       # Definisi konstanta, struct (Kata, Rak, DataKata), dan prototipe fungsi
-├── main.c       # Alur utama program, argumen baris perintah, dan loop menu
-├── parser.c     # Pembacaan berkas, ekstraksi tag <body>, pembersihan teks, dan tokenisasi
-├── sorter.c     # Fungsi pembanding dan algoritma Insertion Sort per rak abjad
-├── data.c       # Inisialisasi, penambahan kata (realloc), dan dealokasi memori (free)
-├── binari.c     # Penulisan dan pembacaan berkas biner
-├── menu.c       # Validasi nilai n, tampilan top-n per abjad, dan pencarian kata
-├── Makefile     # Otomatisasi kompilasi (make, make run, make clean)
-├── uji.txt      # Berkas uji kecil (4 artikel, 14 kata unik)
-└── README.md    # Dokumentasi proyek
-Prasyarat & KompilasiPastikan kompiler gcc (dan utilitas make bila menggunakan Makefile) telah terpasang.1. Menggunakan Makefile (Linux / WSL)make
-Target tambahan yang tersedia:make run — Mengompilasi (jika perlu) lalu langsung menjalankan ./big_challenge.make clean — Menghapus berkas objek (*.o), executable (big_challenge), dan berkas biner bawaan (hasil.bin).2. Kompilasi Manual dengan gccgcc -Wall -Wextra -ansi -pedantic -O2 main.c parser.c sorter.c data.c binari.c menu.c -o big_challenge
-Cara Menjalankan ProgramMode Standar (Berkas Biner Bawaan hasil.bin)# Linux / WSL
+# Project Big Challenge — SINF-1001 Pemrograman ANSI/C
+
+**Pengolahan Frekuensi Kata dari Berkas Teks Menggunakan Bahasa C dengan Penyimpanan pada Berkas Biner**  
+Semester Ganjil 2026/2027 — Program Studi Informatika, Fakultas MIPA, Universitas Syiah Kuala
+
+**Dosen Pengasuh:**
+- Prof. Dr. Taufik Fuadi Abidin, S.Si., M.Tech
+- Fitria Nilamsari, M.Sc
+
+**Anggota Kelompok:**
+- **Diah Aliefa** (`260810701100011`) — Modul `parser.c`, `sorter.c`
+- **Hasanul Fikri** (`260810701100013`) — Modul `data.c`, `binari.c`, `menu.c`
+- **Bersama** — `kata.h`, `main.c`, `Makefile`
+
+**Video Presentasi:** https://youtu.be/YWAGRlaN_dk
+
+---
+
+## Deskripsi Program
+
+Program modular berbasis standar **ANSI C (C89/C90)** untuk mengolah berkas teks artikel berita bertag `<url>`, `<title>`, dan `<body>`. Program mengekstrak teks di dalam tag `<body>...</body>`, membersihkan karakter non-huruf, menghitung frekuensi kata unik (minimal 4 huruf) pada 26 rak abjad (`a`–`z`), mengurutkannya berdasarkan frekuensi tertinggi lalu alfabetis (A–Z), menyimpannya ke berkas biner, serta menyediakan menu interaktif untuk menampilkan *top-n* kata per abjad dan mencari frekuensi beserta peringkat kata langsung dari berkas biner.
+
+## Fitur Utama
+
+- **Ekstraksi & Normalisasi Teks:** Mengabaikan `<url>` dan `<title>`, mendukung `<body>` multibaris, mengubah huruf ke huruf kecil, menghapus apostrof ASCII (`'`) dan UTF-8 (`’`) agar kata seperti `Jum'at` tetap utuh menjadi `jumat`, serta mengganti angka dan tanda baca lain dengan spasi.
+- **Manajemen Memori Dinamis:** Data dipartisi ke 26 rak abjad (`a`–`z`) dengan alokasi dinamis `realloc` (kapasitas awal 16 entri, digandakan saat penuh) dan dibebaskan bersih dengan `free` sebelum program berakhir.
+- **Pengurutan Per Rak:** Menggunakan *Insertion Sort* pada masing-masing rak dengan aturan frekuensi menurun, lalu urutan alfabetis menaik (`strcmp`) untuk frekuensi sama.
+- **Format Berkas Biner Tanpa Padding:** Menyimpan header `[total_kata_unik]` diikuti 26 blok `[abjad][jumlah_kata]` dan setiap entri `[panjang_kata][kata][frekuensi]`.
+- **Menu Interaktif & Auto-Save:** Validasi input aman menggunakan `fgets` + `sscanf` (`"%d %c"`), pencarian *case-insensitive*, argumen baris perintah opsional untuk nama berkas biner kustom, serta penyimpanan otomatis jika Menu 2 atau 3 dipilih sebelum Menu 1.
+
+## Struktur Berkas
+
+| Berkas | Keterangan |
+| :--- | :--- |
+| `kata.h` | Definisi konstanta (`MAX_BARIS`, `MAX_KATA`, `JUMLAH_ABJAD`, `MAX_N`), struct (`Kata`, `Rak`, `DataKata`), dan prototipe fungsi antarmodul. |
+| `main.c` | Alur utama program, menu interaktif, penanganan argumen baris perintah, dan fitur *auto-save*. |
+| `parser.c` | Pembacaan berkas (`baca_file_input`), ekstraksi isi `<body>` (`ambil_body`), normalisasi teks (`bersihkan_teks`), dan tokenisasi (`proses_baris`). |
+| `sorter.c` | Fungsi komparator multi-kriteria (`bandingkan_kata`) dan *Insertion Sort* per rak (`urutkan_rak`, `urutkan_semua`). |
+| `data.c` | Inisialisasi, penambahan kata dengan perluasan memori dinamis `realloc`, penghitungan total unik, dan pembebasan memori (`bebaskan_data`). |
+| `binari.c` | Penulisan (`tulis_binari`) dan pembacaan (`baca_binari`) berkas biner sesuai spesifikasi. |
+| `menu.c` | Validasi nilai `n` (`minta_nilai_n`), penampilan maksimal `n` kata per abjad (`tampil_top_n`), dan pencarian kata (`cari_kata`). |
+| `Makefile` | Otomatisasi kompilasi (`make`), eksekusi (`make run`), dan pembersihan (`make clean`). |
+| `uji.txt` | Berkas uji kecil berisi 4 artikel berita (14 kata unik). |
+
+## Kompilasi dan Menjalankan Program
+
+### Prasyarat
+- Kompiler `gcc` (GNU Compiler Collection)
+- Utilitas `make` (opsional, disarankan pada Linux/WSL)
+
+### 1. Menggunakan `Makefile` (Linux / WSL)
+```bash
+# Kompilasi seluruh modul
+make
+
+# Jalankan program (mode default: hasil.bin)
+./big_challenge
+
+# Kompilasi sekaligus jalankan
+make run
+
+# Hapus file objek, executable, dan hasil.bin
+make clean
+```
+
+### 2. Kompilasi Manual dengan `gcc` (Linux / WSL / Windows)
+```bash
+gcc -Wall -Wextra -ansi -pedantic -O2 main.c parser.c sorter.c data.c binari.c menu.c -o big_challenge
+```
+
+Jalankan executable:
+```bash
+# Linux / WSL
 ./big_challenge
 
 # Windows (PowerShell / CMD)
 .\big_challenge.exe
-Mode Kustom (Menentukan Nama Berkas Biner via Argumen)# Linux / WSL
+```
+
+### 3. Menentukan Nama Berkas Biner Kustom (Opsional)
+```bash
+# Linux / WSL
 ./big_challenge data_25k.bin
 
-# Windows (PowerShell / CMD)
+# Windows
 .\big_challenge.exe data_25k.bin
-Panduan Pemakaian SingkatSetelah program berjalan, masukkan nama berkas teks input (misalnya uji.txt atau Data-25K.txt).Tunggu hingga program selesai memproses dan menampilkan total kata unik.Pilih menu yang tersedia:1 — Menyimpan data terurut ke berkas biner.2 — Menampilkan maksimal n kata teratas ($1 \le n \le 20$) per abjad dari berkas biner.3 — Mencari satu kata dari berkas biner untuk melihat abjad, frekuensi, dan peringkatnya.4 — Membebaskan memori dinamis dan keluar dari program.
+```
+
+## Panduan Pemakaian
+
+1. Jalankan program lalu masukkan nama berkas teks masukan (misalnya `uji.txt` atau `Data-25K.txt`).
+2. Setelah pemrosesan dan pengurutan selesai, pilih menu berikut:
+   - `1` — Simpan luaran terurut ke berkas biner (`hasil.bin` atau nama dari argumen).
+   - `2` — Tampilkan maksimum `n` kata (`1`–`20`) per abjad dari berkas biner beserta total kata unik.
+   - `3` — Cari kata untuk melihat abjad, frekuensi, dan peringkatnya dari berkas biner.
+   - `4` — Bebaskan memori dinamis dan keluar dari program.
+
+## Ringkasan Hasil Pengujian
+
+| Berkas Uji | Jumlah Baris | Total Token (≥ 4 huruf) | Kata Unik | Ukuran Biner | Waktu Proses |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `uji.txt` | 4 artikel | — | 14 | — | < 1 detik |
+| `Data-25K.txt` | 25.000 | 4.751.528 | 64.313 | 1.028.958 byte (~1,0 MB) | 7,744 detik |
